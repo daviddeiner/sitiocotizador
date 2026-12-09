@@ -66,7 +66,7 @@ const neighborhoodCombo=createCombo('neighborhood',()=>{$('neighborhood-name').v
 function onCity(){
  const c=cityCombo.value, local=!!cities[c];
  $('other-city').hidden=c!=='__other';$('neighborhood-block').hidden=c==='__other';
- $('neighborhood-name').value='';$('city-name').value='';
+ $('neighborhood-name').value='';$('city-name').value='';$('other-city-neighborhood').value='';
  const records=local?cities[c].slice().sort((a,b)=>a.barrio.localeCompare(b.barrio,'es')):[];
  neighborhoodCombo.setItems(local?[...records.map(x=>({value:x.barrio,label:x.barrio})),{value:'__other',label:'OTRO BARRIO'}]:[],local?'Escribe o selecciona un barrio':'Primero selecciona una ciudad',local);
  update();
@@ -78,12 +78,13 @@ function update(){
  if(c==='__other'){
   const name=$('city-name').value.trim();
   dest=name||'Otra ciudad';price='Por cotizar';note='Envío nacional. CUPISSA confirmará el valor del transporte.';
-  if(name)quote='Cotización CUPISSA | '+name+' | Envío nacional por cotizar.';
+  const barrio=$('other-city-neighborhood').value.trim();
+  if(name&&barrio){dest=name+' · '+barrio;quote='Cotización CUPISSA | '+dest+' | Envío nacional por cotizar.';}else note='Escribe la ciudad y el barrio para cotizar el envío nacional.';
  }else if(c){
   dest=c;
   if(b==='__other'){
    const name=$('neighborhood-name').value.trim();
-   if(name){price=format(fallback[c]);dest=c+' · '+name.toUpperCase();note='Barrio no registrado: se aplica la misma tarifa máxima de esta ciudad que en CUPISSA.';quote='Cotización CUPISSA | '+dest+' | Domicilio: '+price+' COP.';}
+   if(name){const record=cities[c].find(x=>normalize(x.barrio)===normalize(name));price=format(record?record.tarifa:fallback[c]);dest=c+' · '+name.toUpperCase();note='Barrio no registrado: se aplica la misma tarifa máxima de esta ciudad que en CUPISSA.';quote='Cotización CUPISSA | '+dest+' | Domicilio: '+price+' COP.';}
    else note='Escribe el nombre del barrio para cotizar.';
   }else if(b){
    const record=cities[c].find(x=>x.barrio===b);
@@ -97,7 +98,7 @@ async function load(){
   // On the CUPISSA domain use the original checkout tariff; local exact copy allows offline / independent deployment.
   let data;
   if(location.hostname==='cupissa.com'||location.hostname==='www.cupissa.com'){
-   try{const r=await fetch('/assets/data/domicilios.json',{cache:'no-cache',signal:AbortSignal.timeout(4000)});if(r.ok){const x=await r.json();if(x.ciudades&&order.every(c=>Array.isArray(x.ciudades[c])))data=x;}}catch{}
+   try{const r=await fetch('/assets/data/domicilios.json?v=20261208-tarifas',{cache:'no-cache',signal:AbortSignal.timeout(4000)});if(r.ok){const x=await r.json();if(x.registros_en_tablas===673&&x.ciudades&&order.every(c=>Array.isArray(x.ciudades[c])))data=x;}}catch{}
   }
   if(!data){const r=await fetch('./tarifas.json');if(!r.ok)throw Error('tarifario');data=await r.json();}
   if(!order.every(c=>Array.isArray(data.ciudades?.[c])))throw Error('tarifario inválido');
@@ -105,7 +106,7 @@ async function load(){
   cityCombo.setItems([...order.map(c=>({value:c,label:c})),{value:'__other',label:'OTRA CIUDAD / ENVÍO NACIONAL'}],'Escribe o selecciona una ciudad');$('coverage').textContent=Object.values(cities).reduce((n,v)=>n+v.length,0)+' barrios registrados';$('data-status').textContent='';
  }catch(e){$('data-status').textContent='No se pudo cargar el tarifario. Recarga la página cuando tengas conexión.';}
 }
-for(const id of ['neighborhood-name','city-name'])$(id).addEventListener('input',update);
+for(const id of ['neighborhood-name','city-name','other-city-neighborhood'])$(id).addEventListener('input',update);
 $('reset').addEventListener('click',()=>{cityCombo.clear();cityCombo.focus();});
 $('copy').addEventListener('click',async()=>{
  if(!quote)return;
