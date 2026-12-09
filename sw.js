@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='cupissa-sitiocotizador-v2';
+const CACHE='cupissa-sitiocotizador-v3-20261208';
 const ROOT=new URL('./',self.location.href);
 const files=['./','index.html','styles.css','app.js','tarifas.json','manifest.webmanifest','icons/logo.svg','icons/cupissa.png','icons/icon-192.png','icons/icon-512.png'].map(p=>new URL(p,ROOT).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
